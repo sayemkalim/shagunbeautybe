@@ -108,6 +108,20 @@ const listInventory = async ({ page = 1, per_page = 50, search = "", filter = "a
     { $skip: skip },
     { $limit: limit },
     {
+      $lookup: {
+        from: "brands",
+        localField: "product.brand",
+        foreignField: "_id",
+        as: "brandDoc",
+      },
+    },
+    {
+      $unwind: {
+        path: "$brandDoc",
+        preserveNullAndEmptyArrays: true,
+      },
+    },
+    {
       $addFields: {
         matched_variant: {
           $cond: {
@@ -146,6 +160,16 @@ const listInventory = async ({ page = 1, per_page = 50, search = "", filter = "a
         "product.sku": 1,
         "product.weight_in_grams": 1,
         "product.banner_image": 1,
+        "product.brand": {
+          $cond: {
+            if: { $ne: ["$brandDoc", null] },
+            then: {
+              _id: "$brandDoc._id",
+              name: "$brandDoc.name",
+            },
+            else: null,
+          },
+        },
         variant_name: "$matched_variant.name",
         variant_weight_in_grams: "$matched_variant.weight_in_grams",
         variant: {
